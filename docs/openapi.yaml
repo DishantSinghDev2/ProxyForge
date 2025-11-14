@@ -1,0 +1,114 @@
+openapi: 3.0.3
+info:
+  title: ProxyForge API
+  description: A production-grade API for provisioning VPNs and proxies.
+  version: 1.0.0
+servers:
+  - url: /
+paths:
+  /v1/register:
+    post:
+      summary: Register a new user account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  minLength: 8
+      responses:
+        '201':
+          description: User created successfully
+  /v1/login:
+    post:
+      summary: Log in and receive a JWT and API key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+      responses:
+        '200':
+          description: Successful login
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token:
+                    type: string
+                  api_key:
+                    type: string
+  /v1/proxies:
+    post:
+      summary: Create a new proxy or VPN endpoint
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                proxy_type:
+                  type: string
+                  enum: [Socks5, Http, Wireguard]
+                region:
+                  type: string
+                  example: "us-central1"
+                ttl_hours:
+                  type: integer
+                  example: 1
+      responses:
+        '202':
+          description: Provisioning job accepted
+    delete:
+      summary: Delete a proxy
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                proxy_id:
+                  type: string
+      responses:
+        '202':
+          description: Deletion job accepted
+  /v1/proxies/{id}:
+    get:
+      summary: Retrieve details for a specific proxy
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Proxy details
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

@@ -1,0 +1,15 @@
+# --- Builder Stage ---
+FROM rust:1.74 as builder
+WORKDIR /app
+RUN apt-get update && apt-get install -y libssl-dev pkg-config
+# Statically link musl for a smaller, portable binary
+RUN rustup target add x86_64-unknown-linux-musl
+COPY vm-agent/ .
+RUN cargo build --target x86_64-unknown-linux-musl --release
+
+# --- Final Stage ---
+# This stage is just for packaging the final binary
+FROM scratch
+WORKDIR /
+COPY --from=builder /app/target/x86_64-unknown-linux-musl/release/vm-agent .
+CMD ["/vm-agent"]

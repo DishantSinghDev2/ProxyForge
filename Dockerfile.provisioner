@@ -1,0 +1,18 @@
+# --- Builder Stage ---
+FROM rust:1.74 as builder
+WORKDIR /app
+RUN apt-get update && apt-get install -y libssl-dev pkg-config
+COPY provisioner-worker/ .
+RUN cargo build --release
+
+# --- Final Stage ---
+FROM debian:12-slim
+WORKDIR /app
+RUN apt-get update && apt-get install -y ca-certificates gcloud-sdk && rm -rf /var/lib/apt/lists/*
+COPY --from=builder /app/target/release/provisioner-worker .
+# Create a non-root user
+RUN useradd -ms /bin/bash appuser
+USER appuser
+RUN mkdir /app/secrets
+RUN mkdir /app/infrastructure
+CMD ["./provisioner-worker"]

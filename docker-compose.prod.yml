@@ -1,0 +1,51 @@
+version: '3.8'
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    env_file: .env
+    restart: always
+    volumes:
+      - ./secrets:/app/secrets
+    depends_on:
+      - mongo
+      - redis
+
+  provisioner-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.provisioner
+    env_file: .env
+    restart: always
+    volumes:
+      - ./secrets:/app/secrets
+      - ./infrastructure:/app/infrastructure
+    depends_on:
+      - redis
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: always
+    command: tunnel --no-autoupdate run
+    environment:
+      - TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN}
+    depends_on:
+      - api
+
+  mongo:
+    image: mongo:6.0
+    volumes:
+      - mongo_data:/data/db
+    restart: always
+
+  redis:
+    image: redis:7.0-alpine
+    volumes:
+      - redis_data:/data
+    restart: always
+
+volumes:
+  mongo_data:
+  redis_data:

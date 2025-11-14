@@ -1,0 +1,68 @@
+version: '3.8'
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./api/src:/app/src # For hot-reloading with cargo-watch
+      - ./secrets:/app/secrets # Mount secrets
+    env_file: .env
+    depends_on:
+      - mongo
+      - redis
+    command: cargo watch -q -c -w src/ -x run
+
+  provisioner-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.provisioner
+    volumes:
+      - ./provisioner-worker/src:/app/src
+      - ./secrets:/app/secrets
+      - ./infrastructure:/app/infrastructure # To access helper scripts
+    env_file: .env
+    depends_on:
+      - redis
+      - mongo
+    command: cargo watch -q -c -w src/ -x run
+
+  mongo:
+    image: mongo:6.0
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.0-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v2.45.0
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./deploy/prometheus:/etc/prometheus
+    command: '--config.file=/etc/prometheus/prometheus.yml'
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana-oss:9.5.1
+    ports:
+      - "4000:3000"
+    volumes:
+      - ./deploy/grafana/provisioning:/etc/grafana/provisioning
+    restart: unless-stopped
+
+volumes:
+  mongo_data:
+  redis_data:
